@@ -4,113 +4,109 @@ namespace QuizApp;
 
 public partial class Form1 : Form
 {
-    QuizApiClient? _client;
-    List<QuizQuestion>? _questions;
-    int nrQuestions = 5;
-    int correctAnswers = 0;
-    int currentQuestionIndex = 0;
+    private const int QuestionCount = 5;
+
+    private QuizApiClient? _client;
+    private List<QuizQuestion>? _questions;
+    private QuizQuestion? _currentQuestion;
+    private int _currentQuestionIndex;
+    private int _correctAnswers;
 
     public Form1()
     {
         InitializeComponent();
     }
 
-    override protected async void OnLoad(EventArgs e)
+    protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        await ResetQuestions();
-        lblScore.Text = $"Score: {correctAnswers}/{nrQuestions}";
-        PopulateQuestion();
-    }
-
-    private void PopulateQuestion()
-    {
-        rbAnswerFour.Checked = false;
-        rbAnswerOne.Checked = false;
-        rbAnswerThree.Checked = false;
-        rbAnswerTwo.Checked = false;
-
-        var currentQuestion = _questions?[currentQuestionIndex++];
-        if (currentQuestion == null)
-        {
-            throw new InvalidOperationException("No questions available.");
-        }
-        List<string> randomizedAnswers = RandomizeAnswers(currentQuestion);
-        lblQuestion.Text = currentQuestion?.Question;
-        
-        rbAnswerOne.Text = randomizedAnswers[0];
-        rbAnswerTwo.Text = randomizedAnswers[1];
-        rbAnswerThree.Text = randomizedAnswers[2];
-        rbAnswerFour.Text = randomizedAnswers[3];
-    }
-
-    private List<string> RandomizeAnswers(QuizQuestion currentQuestion)
-    {
-        List<string> allAnswers = [];
-        allAnswers.Add(currentQuestion.CorrectAnswer);
-
-        foreach (var answer in currentQuestion.IncorrectAnswers)
-        {
-            allAnswers.Add(answer);
-        }
-
-        return [.. allAnswers.OrderBy(a => Guid.NewGuid())];
-    }
-
-    private async Task ResetQuestions()
-    {
-        _questions = null;
-        correctAnswers = 0;
-
-        lblScore.Text = $"Score: {correctAnswers}/{nrQuestions}";
-
-        if (_client is null)
-            _client = QuizApiClient.Create();
-        _questions = await _client.GetQuizQuestionsAsync();
+        await ResetQuizAsync();
+        ShowNextQuestion();
     }
 
     private async void btnNext_Click(object sender, EventArgs e)
     {
-        CheckIfCorrect();
+        CheckAnswer();
 
-        if (currentQuestionIndex >= nrQuestions)
+        if (_currentQuestionIndex >= QuestionCount)
         {
-            MessageBox.Show($"Quiz completed! Your final score is {correctAnswers}/{nrQuestions}.");
-            correctAnswers = 0;
-            currentQuestionIndex = 0;
-            await ResetQuestions();
+            MessageBox.Show($"Quiz completed! Your final score is {_correctAnswers}/{QuestionCount}.");
+            await ResetQuizAsync();
         }
 
-        PopulateQuestion();
+        ShowNextQuestion();
     }
 
-    private void CheckIfCorrect()
+    private void ShowNextQuestion()
     {
-        if (_questions is null)
-        {
-            throw new InvalidOperationException("Questions have not been loaded.");
-        }
+        ClearAnswerSelection();
 
-        var questionIndex = currentQuestionIndex - 1;
-        if (questionIndex < 0 || questionIndex >= _questions.Count)
-        {
-            throw new InvalidOperationException("Current question index is out of range.");
-        }
+        _currentQuestion = (_questions?[_currentQuestionIndex++]) ?? throw new InvalidOperationException("No questions available.");
+        var answers = RandomizeAnswers(_currentQuestion);
 
-        var chosenAnswer = new[] { rbAnswerOne, rbAnswerTwo, rbAnswerThree, rbAnswerFour }
-            .FirstOrDefault(rb => rb.Checked)?.Text;
+        lblQuestion.Text = _currentQuestion.Question;
+        rbAnswerOne.Text = answers[0];
+        rbAnswerTwo.Text = answers[1];
+        rbAnswerThree.Text = answers[2];
+        rbAnswerFour.Text = answers[3];
+    }
 
-        if (string.IsNullOrWhiteSpace(chosenAnswer))
+    private void ClearAnswerSelection()
+    {
+        rbAnswerOne.Checked = false;
+        rbAnswerTwo.Checked = false;
+        rbAnswerThree.Checked = false;
+        rbAnswerFour.Checked = false;
+    }
+
+    private void CheckAnswer()
+    {
+        if (_currentQuestion is null)
         {
             return;
         }
 
-        var currentQuestion = _questions[questionIndex];
-        if (string.Equals(chosenAnswer, currentQuestion.CorrectAnswer, StringComparison.Ordinal))
+        var selectedAnswer = GetSelectedAnswer();
+        if (selectedAnswer is null)
         {
-            correctAnswers++;
+            return;
         }
 
-        lblScore.Text = $"Score: {correctAnswers}/{nrQuestions}";
+        if (string.Equals(selectedAnswer, _currentQuestion.CorrectAnswer, StringComparison.Ordinal))
+        {
+            _correctAnswers++;
+        }
+
+        UpdateScoreDisplay();
+    }
+
+    private string? GetSelectedAnswer()
+    {
+        RadioButton[] answerButtons = [rbAnswerOne, rbAnswerTwo, rbAnswerThree, rbAnswerFour];
+        return answerButtons.FirstOrDefault(rb => rb.Checked)?.Text;
+    }
+
+    private void UpdateScoreDisplay()
+    {
+        lblScore.Text = $"Score: {_correctAnswers}/{QuestionCount}";
+    }
+
+    private async Task ResetQuizAsync()
+    {
+        _questions = null;
+        _currentQuestion = null;
+        _currentQuestionIndex = 0;
+        _correctAnswers = 0;
+
+        UpdateScoreDisplay();
+
+        _client ??= QuizApiClient.Create();
+        _questions = await _client.GetQuizQuestionsAsync();
+    }
+
+    private static List<string> RandomizeAnswers(QuizQuestion question)
+    {
+        List<string> answers = [question.CorrectAnswer, .. question.IncorrectAnswers];
+        return [.. answers.OrderBy(_ => Guid.NewGuid())];
     }
 }
