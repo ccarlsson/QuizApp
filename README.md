@@ -1,31 +1,27 @@
-# QuizApp
+# Quiz App
 
-`QuizApp` är en grundmall för att komma igång med labben **Quiz App** i kursen **Programmering 2**.
+## Beskrivning
 
-## Syfte
+Detta program är en quiz-applikation som hämtar frågor från Open Trivia DB via ett API. Användaren svarar på 5 frågor och får poäng baserat på antal rätt.
 
-Projektet är tänkt som en startpunkt där du kan bygga vidare på en quiz-applikation. Det innehåller en färdig projektstruktur och exempel på hur du kan koppla ihop ett Windows Forms-gränssnitt med en enkel API-klient.
+## Hur programmet fungerar
 
-## Teknik
+Programmet startar och hämtar frågor från ett API via HTTP. Frågorna visas i ett grafiskt gränssnitt där användaren kan välja svar. Efter varje fråga får användaren feedback om svaret var rätt eller fel. Efter 5 frågor visas resultatet och sparas i en JSON-fil.
 
-- `.NET 10`
-- Windows Forms
+## Tekniker
 
-## Kom igång
+* C#
+* WinForms
+* HttpClient
+* JSON
+* Objektorienterad programmering (arv och polymorfism)
 
-1. Öppna lösningen i Visual Studio.
-2. Bygg projektet.
-3. Starta applikationen.
+## API
 
-## Vidare arbete
+Programmet använder Open Trivia DB som returnerar frågor i JSON-format via HTTP-anrop.
 
-Se på Canvas
+## Förbättringar
 
-## Struktur (översikt)
-
-- `Form1` – applikationens huvudsakliga UI.
-- `QuizApiClient` – exempel på hur quiz-data kan hämtas.
-
-## Licens
-
-Det här projektet används som kursmaterial/övningsmall.
+* Highscore
+* Fler kategorier
+* Bättre design
