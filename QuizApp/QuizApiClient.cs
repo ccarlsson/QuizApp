@@ -2,11 +2,18 @@
 using QuizApp.Models;
 using System.Net;
 using System.Net.Http.Json;
+using System.Linq;
 
 namespace QuizApp;
 
-public class QuizApiClient(HttpClient httpClient) : IDisposable
+public class QuizApiClient : IDisposable
 {
+    private readonly HttpClient httpClient;
+
+    public QuizApiClient(HttpClient httpClient)
+    {
+        this.httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+    }
 
     public static QuizApiClient Create()
     {
@@ -21,7 +28,7 @@ public class QuizApiClient(HttpClient httpClient) : IDisposable
 
     public void Dispose() => httpClient.Dispose();
 
-    public async Task<List<QuizQuestion>> GetQuizQuestionsAsync()
+    public async Task<List<BaseQuestion>> GetQuizQuestionsAsync()
     {
         var url = "api.php?amount=5&difficulty=easy&type=multiple";
 
@@ -36,18 +43,17 @@ public class QuizApiClient(HttpClient httpClient) : IDisposable
             throw new InvalidOperationException("Failed to fetch quiz questions from the API.");
         }
 
-        var result = new List<QuizQuestion>();
+        var result = new List<BaseQuestion>();
 
         foreach (var item in quizResult.Results)
         {
-            result.Add(new QuizQuestion
-            (
+            result.Add(new Models.MultipleChoiceQuestion(
                 WebUtility.HtmlDecode(item.Category),
                 WebUtility.HtmlDecode(item.Type),
                 WebUtility.HtmlDecode(item.Difficulty),
                 WebUtility.HtmlDecode(item.Question),
                 WebUtility.HtmlDecode(item.CorrectAnswer),
-                [.. item.IncorrectAnswers.Select(o => WebUtility.HtmlDecode(o))]
+                item.IncorrectAnswers.Select(o => WebUtility.HtmlDecode(o)).ToList()
             ));
         }
 
